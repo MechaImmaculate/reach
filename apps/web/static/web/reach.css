@@ -318,6 +318,8 @@ input:focus, select:focus { border-color: var(--ink-2); outline: 3px solid rgba(
 
 .cta-band h2 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); }
 
+.role-card p.card-link { color: var(--ink); margin-top: 1rem; font-weight: 600; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .anim-pop, .anim-ring, .anim-bar, .anim-float { animation: none; opacity: 1; }

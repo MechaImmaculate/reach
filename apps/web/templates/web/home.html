@@ -30,6 +30,12 @@
           </div>
         </div>
       </div>
+
+      <ul class="hero-strip">
+        <li><i aria-hidden="true"></i><div><strong>Always on</strong><span>Scheduled check-ins and reminders.</span></div></li>
+        <li><i aria-hidden="true"></i><div><strong>Urgent first</strong><span>Serious concerns rise to the top of the queue.</span></div></li>
+        <li><i aria-hidden="true"></i><div><strong>Full record</strong><span>Every message, decision and referral logged.</span></div></li>
+      </ul>
     </div>
   </div>
 </section>
@@ -306,6 +312,47 @@
     </div>
   </div>
 </section> -->
+
+<section id="partners" class="band-teal" aria-labelledby="partners-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Partnerships</p>
+      <h2 id="partners-h">Partner with Reach.</h2>
+      <p class="lede">We work with funders, health organisations and technology partners to bring coordinated maternal care to more communities.</p>
+    </div>
+    <div class="grid grid-4">
+
+      <a class="card role-card partner-card" href="{% if contact_email %}mailto:{{ contact_email }}?subject=Sponsorship%20enquiry{% else %}#demo{% endif %}">
+        <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c-.7-.8-1.7-1.2-3-1.2-1.7 0-2.8.8-2.8 2s1.1 1.7 2.8 2 2.8.8 2.8 2-1.1 2-2.8 2c-1.3 0-2.3-.4-3-1.2"/></svg></span>
+        <h3>Funders and sponsors</h3>
+        <p>Support rollout in the communities that need it most, including displaced and hard-to-reach populations.</p>
+        <p class="card-link">Become a sponsor →</p>
+      </a>
+
+      <a class="card role-card partner-card" href="{% if contact_email %}mailto:{{ contact_email }}?subject=Partnership%20enquiry{% else %}#demo{% endif %}">
+        <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/></svg></span>
+        <h3>Hospitals and NGOs</h3>
+        <p>Bring Reach to your facilities or programmes and keep every mother connected to care.</p>
+        <p class="card-link">Explore a partnership →</p>
+      </a>
+
+      <a class="card role-card partner-card" href="{% if contact_email %}mailto:{{ contact_email }}?subject=Humanitarian%20partnership{% else %}#demo{% endif %}">
+        <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></span>
+        <h3>Humanitarian organisations</h3>
+        <p>Reach mothers in refugee and displaced communities, on the phones they already have.</p>
+        <p class="card-link">Talk to us →</p>
+      </a>
+
+      <a class="card role-card partner-card" href="{% if contact_email %}mailto:{{ contact_email }}?subject=Technology%20partnership{% else %}#demo{% endif %}">
+        <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a10 10 0 0 1 14 0M8 15a6 6 0 0 1 8 0"/><circle cx="12" cy="19" r="1"/></svg></span>
+        <h3>Technology and telecom</h3>
+        <p>Messaging, voice and connectivity partners who help us reach every phone.</p>
+        <p class="card-link">Work with us →</p>
+      </a>
+
+    </div>
+  </div>
+</section>
 
 <section id="demo" aria-labelledby="demo-h">
   <div class="wrap">
