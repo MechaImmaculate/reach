@@ -11,6 +11,7 @@ urlpatterns = [
     path("app/", views.landing, name="landing"),
     path("app/switch-facility/", views.switch_facility, name="switch_facility"),
     path("app/clinician/", views.clinician, name="clinician"),
+    path("app/clinician/appointments/", views.clinician_schedule, name="clinician_schedule"),
     path("app/chw/", views.chw, name="chw"),
     path("app/facility/", views.facility, name="facility"),
     path("app/county/", views.county, name="county"),
