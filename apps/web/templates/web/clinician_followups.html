@@ -1,0 +1,26 @@
+{% extends "web/workspace.html" %}
+{% block title %}Follow-up tasks · Reach{% endblock %}
+{% block page %}
+{% if active_facility.is_synthetic %}<p class="banner" role="note"><strong>Synthetic data.</strong> {{ active_facility.name }} is a test facility.</p>{% endif %}
+<h1 class="app-h1">Follow-up tasks</h1>
+<p class="lede">Calls, visits and checks that keep a mother's care from being lost. Overdue is an operational flag, not clinical urgency.</p>
+<nav class="tabs" aria-label="Task filter">
+  <a href="?show=open"{% if show == "open" %} aria-current="page"{% endif %}>Open</a>
+  <a href="?show=done"{% if show == "done" %} aria-current="page"{% endif %}>Finished</a>
+</nav>
+{% if page %}<ul class="rowcards">
+  {% for t in page %}<li class="rowcard rowcard--col">
+    <div class="rowcard-top">
+      <div class="rc-main"><p class="rc-title">{{ t.get_task_type_display }} · <a href="{{ t.mother_url }}">{{ t.mother.full_name }}</a></p>
+        <p class="small">Due {{ t.due_at|date:"D j M, H:i" }}{% if t.assigned_user %} · {{ t.assigned_user.full_name }}{% endif %}{% if t.outcome %}<br>Outcome: {{ t.outcome }}{% endif %}</p></div>
+      <div class="rc-chips">{% if t.overdue %}<span class="chip chip--alert">! Overdue</span>{% endif %}<span class="chip">{{ t.get_status_display }}</span></div>
+    </div>
+    {% if t.next %}<details class="upd"><summary>Update</summary>
+      <form method="post" class="stack">{% csrf_token %}<input type="hidden" name="task" value="{{ t.pk }}"><input type="hidden" name="back" value="{{ request.get_full_path }}">
+        <div class="field"><label for="to{{ t.pk }}">Change to</label><select id="to{{ t.pk }}" name="to">{% for v, l in t.next %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="n{{ t.pk }}">Note (required to finish, mark unable or cancel)</label><textarea id="n{{ t.pk }}" name="note" rows="2"></textarea></div>
+        <button class="btn btn-primary btn-sm" type="submit">Save</button></form></details>{% endif %}
+  </li>{% endfor %}
+</ul>{% include "web/_pager.html" %}
+{% else %}<div class="card"><p><strong>Nothing here.</strong> No {% if show == "open" %}open{% else %}finished{% endif %} tasks at this facility.</p></div>{% endif %}
+{% endblock %}

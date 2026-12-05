@@ -1,0 +1,11 @@
+{% extends "web/workspace.html" %}
+{% block title %}Community visits · Reach{% endblock %}
+{% block page %}
+<h1 class="app-h1">Community visits</h1>
+<p class="lede">The visits you have logged, newest first. To log one, open a mother from your assigned list.</p>
+{% if page %}<ul class="rowcards">
+  {% for v in page %}<li class="rowcard"><div class="rc-main"><p class="rc-title"><a href="{% url 'web:chw_mother' v.assignment.mother_id %}">{{ v.assignment.mother.full_name }}</a> · {{ v.get_outcome_display }}</p>
+    <p class="small">{{ v.occurred_at|date:"D j M Y, H:i" }}{% if v.notes %} · {{ v.notes }}{% endif %}</p></div></li>{% endfor %}
+</ul>{% include "web/_pager.html" %}
+{% else %}<div class="card"><p><strong>No visits logged yet.</strong></p></div>{% endif %}
+{% endblock %}

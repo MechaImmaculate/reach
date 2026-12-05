@@ -20,7 +20,7 @@
 
     {% if tiles %}
       <div class="tiles">
-        {% for t in tiles %}<div class="tile"><p class="tile-n">{{ t.value }}</p><p class="tile-l">{{ t.label }}</p>{% if t.note %}<p class="tile-note">{{ t.note }}</p>{% endif %}</div>{% endfor %}
+        {% for t in tiles %}{% if t.url %}<a class="tile tile-link" href="{{ t.url }}">{% else %}<div class="tile">{% endif %}<p class="tile-n">{{ t.value }}</p><p class="tile-l">{{ t.label }}</p>{% if t.note %}<p class="tile-note">{{ t.note }}</p>{% endif %}{% if t.url %}</a>{% else %}</div>{% endif %}{% endfor %}
       </div>
     {% elif workspace_key == "system" %}
       <div class="card"><h3>Admin console</h3><p>Manage accounts and configuration in the <a href="/admin/">admin console</a> (requires staff access).</p></div>

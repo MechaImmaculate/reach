@@ -1,10 +1,10 @@
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.consent.models import Purpose
 from apps.consent.services import require_consent
 
-from .models import Message, MessageDeliveryEvent
+from .models import Conversation, Message, MessageDeliveryEvent
 
 # Channels that need the mother's SMS consent. Voice and consultations are gated in their own services.
 _CHANNEL_CONSENT = {Message.Channel.SMS: Purpose.SMS, Message.Channel.USSD: Purpose.SMS}
@@ -52,3 +52,48 @@ def apply_delivery_event(message_id, status, occurred_at, *, provider_status_raw
         msg.latest_status, msg.latest_status_at = status, occurred_at
         msg.save(update_fields=["latest_status", "latest_status_at"])
     return event, advanced
+
+
+def open_conversation(mother, facility, episode=None):
+    """The one open conversation between a mother and a facility (DB-enforced); created on first use."""
+    conv = Conversation.objects.filter(mother=mother, facility=facility, status="open").first()
+    if conv:
+        return conv
+    try:
+        with transaction.atomic():
+            return Conversation.objects.create(mother=mother, facility=facility, episode=episode,
+                                               status="open", opened_at=timezone.now())
+    except IntegrityError:  # lost a race with another request
+        return Conversation.objects.get(mother=mother, facility=facility, status="open")
+
+
+@transaction.atomic
+def record_inbound(conversation, body, *, channel, sender_kind, sender_user=None,
+                   purpose=Message.Purpose.CONCERN, language="", idempotency_key=None):
+    """A message FROM a mother (web) or on her behalf (CHW). No consent gate: she is contacting us."""
+    if idempotency_key:
+        existing = Message.objects.filter(idempotency_key=idempotency_key).first()
+        if existing:
+            return existing
+    now = timezone.now()
+    msg = Message.objects.create(
+        conversation=conversation, direction=Message.Direction.IN, channel=channel, sender_kind=sender_kind,
+        sender_user=sender_user, purpose=purpose, body=body, language=language, idempotency_key=idempotency_key,
+        latest_status=Message.Status.RECEIVED, latest_status_at=now, occurred_at=now)
+    MessageDeliveryEvent.objects.create(message=msg, status=Message.Status.RECEIVED, occurred_at=now)
+    Conversation.objects.filter(pk=conversation.pk).update(last_message_at=now)
+    return msg
+
+
+@transaction.atomic
+def send_in_app(conversation, body, *, sender_user, purpose=Message.Purpose.CONCERN, in_reply_to=None, language=""):
+    """A provider's reply shown inside the mother's dashboard. Marked delivered at once because
+    in-app 'delivery' means it is stored where she will see it; it is NOT a read receipt."""
+    msg = queue_outbound(conversation, body, channel=Message.Channel.WEB, purpose=purpose,
+                         sender_kind=Message.SenderKind.PROVIDER, sender_user=sender_user,
+                         in_reply_to=in_reply_to, language=language)
+    now = timezone.now()
+    apply_delivery_event(msg.pk, Message.Status.DELIVERED, now, provider_status_raw="in_app")
+    Conversation.objects.filter(pk=conversation.pk).update(last_message_at=now)
+    msg.refresh_from_db()
+    return msg

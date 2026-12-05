@@ -1,10 +1,14 @@
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils import timezone
 
 from apps.consent.models import Purpose
+from apps.core.ids import short_code
+from apps.facilities.access import facility_ids_for
+from apps.facilities.models import FacilityServiceVerification, Role
 from apps.consent.services import require_consent
 from apps.mothers.models import MotherFacilityAccess
 
@@ -72,7 +76,7 @@ def transition(referral_id, to_status, *, actor_kind, actor=None, channel="", no
     ReferralEvent.objects.create(referral=ref, from_status=ref.status, to_status=to_status,
                                  actor=actor, actor_kind=actor_kind, channel=channel,
                                  note=note, occurred_at=at)
-    from_status, ref.status = ref.status, to_status
+    ref.status = to_status
     ref.save()
     _sync_access(ref, to_status, at, actor)
     return ref
@@ -92,3 +96,67 @@ def _sync_access(ref, to_status, at, actor):
     elif to_status == S.COMPLETED:  # [J] grace period so the receiving team can finish documenting
         days = getattr(settings, "REACH_REFERRAL_ACCESS_GRACE_DAYS", 7)
         open_grants.update(valid_to=timezone.now() + timedelta(days=days))
+
+
+# Who may move a referral, and from which side. The raw `transition()` above has no authorisation check
+# by design (workers call it); every human path goes through `act()`.
+OUT_ACTIONS = {S.SENT, S.CANCELLED, S.UNRESOLVED}
+IN_ACTIONS = {S.ACKNOWLEDGED, S.DECLINED, S.ARRIVED, S.UNDER_ASSESSMENT, S.COMPLETED}
+OUT_ROLES = [Role.CLINICIAN, Role.REFERRAL_COORDINATOR]
+IN_ROLES = [Role.CLINICIAN, Role.REFERRAL_COORDINATOR, Role.FACILITY_ADMIN]
+NEEDS_NOTE = {S.CANCELLED, S.DECLINED, S.UNRESOLVED}
+
+
+def next_actions(user, ref):
+    """Statuses this user may move `ref` to right now."""
+    out = []
+    for to in TRANSITIONS[S(ref.status)]:
+        if to in OUT_ACTIONS:
+            ok = facility_ids_for(user, OUT_ROLES).filter(facility_id=ref.from_facility_id).exists()
+        elif to in IN_ACTIONS:
+            ok = facility_ids_for(user, IN_ROLES).filter(facility_id=ref.to_facility_id).exists()
+        else:
+            ok = False
+        if ok:
+            out.append(to)
+    return out
+
+
+def act(referral_id, to_status, user, note="", outcome=""):
+    ref = Referral.objects.get(pk=referral_id)
+    to = S(to_status)
+    if to not in (OUT_ACTIONS | IN_ACTIONS):
+        raise PermissionDenied("This change cannot be made by hand.")
+    if to in TRANSITIONS[S(ref.status)] and to not in next_actions(user, ref):
+        raise PermissionDenied("You cannot make this change to this referral.")
+    # An impossible move (not in TRANSITIONS) falls through to transition(), which raises IllegalTransition.
+    if to in NEEDS_NOTE and not (note or "").strip():
+        raise ValueError("Add a short note saying why.")
+    kind = "provider" if to in OUT_ACTIONS else "receiving_facility"
+    return transition(ref.pk, to, actor_kind=kind, actor=user, channel="manual" if to in OUT_ACTIONS else "portal",
+                      note=(note or "").strip(), outcome=(outcome or "").strip())
+
+
+@transaction.atomic
+def create_and_issue(concern, provider, to_facility, service, priority, clinical_reason, override_reason=""):
+    """Draft, validate and issue a referral from a concern, and record the clinician's REFER decision,
+    all in one transaction: if any rule fails, nothing is written."""
+    from apps.triage.services import _require_clinician, record_decision
+    _require_clinician(provider, concern.assigned_facility_id)
+    clinical_reason, override_reason = (clinical_reason or "").strip(), (override_reason or "").strip()
+    if not clinical_reason:
+        raise ValueError("Write the clinical reason for the referral.")
+    priority = Referral.Priority(priority)  # ValueError if not one of the three
+    verification = (FacilityServiceVerification.objects
+                    .filter(facility_service__facility=to_facility, facility_service__service=service)
+                    .order_by("-occurred_at", "-id").first())
+    if verification is None and not override_reason:
+        raise ValueError("This service has never been verified at the destination: give an override reason.")
+    ref = Referral.objects.create(
+        short_code=short_code("R"), mother=concern.mother, episode=concern.episode, concern=concern,
+        from_facility=concern.assigned_facility, to_facility=to_facility, referring_provider=provider,
+        required_service=service, service_verification=verification, override_reason=override_reason,
+        clinical_reason=clinical_reason, priority=priority, status=S.DRAFT)
+    ref = transition(ref.pk, S.ISSUED, actor_kind="provider", actor=provider, channel="portal")
+    record_decision(concern.pk, provider, "refer", rationale=f"Referral {ref.short_code}")
+    return ref

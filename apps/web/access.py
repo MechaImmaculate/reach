@@ -47,11 +47,11 @@ WORKSPACES = {
 
 # (label, url name or None). None renders as a disabled "Soon" item: honest about what is not built.
 NAV = {
-    "clinician": [("Overview", "web:clinician"), ("Review queue", None), ("Mothers", None), ("Consultations", None),
-                  ("Appointments", "web:clinician_schedule"), ("Referrals", None), ("Follow-up tasks", None), ("Facility map", None)],
-    "chw": [("Overview", "web:chw"), ("Assigned mothers", None), ("Community visits", None),
-            ("Report a concern", None), ("Follow-up tasks", None)],
-    "facility": [("Overview", "web:facility"), ("Referral board", None), ("Services", None),
+    "clinician": [("Overview", "web:clinician"), ("Review queue", "web:clinician_queue"), ("Mothers", "web:clinician_mothers"), ("Consultations", "web:clinician_consultations"),
+                  ("Appointments", "web:clinician_schedule"), ("Referrals", "web:clinician_referrals"), ("Follow-up tasks", "web:clinician_followups"), ("Facility map", "web:clinician_map")],
+    "chw": [("Overview", "web:chw"), ("Assigned mothers", "web:chw_mothers"), ("Community visits", "web:chw_visits"),
+            ("Follow-up tasks", "web:chw_tasks")],
+    "facility": [("Overview", "web:facility"), ("Referral board", "web:facility_referrals"), ("Services", None),
                  ("Providers", None), ("Reports", None)],
     "county": [("Overview", "web:county"), ("Coverage map", None), ("Facilities", None),
                ("Indicators", None), ("Reports", None)],

@@ -9,7 +9,10 @@ from django.views.decorators.http import require_POST
 
 from apps.appointments import services as booking
 from apps.appointments.models import Appointment
+from apps.comms.models import Message
 from apps.mothers import services as auth
+from apps.triage import services as triage_svc
+from apps.triage.models import Concern
 
 from .access import mother_required
 
@@ -122,3 +125,24 @@ def cancel(request):
     except booking.BookingError as e:
         messages.error(request, str(e))
     return redirect("web:mother_home")
+
+
+@mother_required
+def messages_page(request):
+    m = request.mother
+    open_concern = Concern.objects.filter(mother=m, status__in=triage_svc.OPEN_STATUSES).order_by("-submitted_at").first()
+    if request.method == "POST":
+        kind = "callback" if request.POST.get("kind") == "callback" else "concern"
+        try:
+            triage_svc.submit_concern(m, request.POST.get("text", ""), channel="web", submitted_via="mother", kind=kind)
+            messages.success(request, "Your message was sent to your clinic. A person reads these, but not instantly. "
+                                      "If you feel very unwell, do not wait: go to the nearest health facility now.")
+        except ValueError as e:
+            messages.error(request, str(e))
+        return redirect("web:mother_messages")
+    thread = list(Message.objects.filter(conversation__mother=m).select_related("sender_user").order_by("-occurred_at")[:40])[::-1]
+    for x in thread:
+        x.mine = x.direction == "in" and x.sender_kind == "mother"
+        x.who = ("You" if x.mine else "Community health worker" if x.sender_kind == "chw"
+                 else (x.sender_user.full_name if x.sender_user else "Reach"))
+    return render(request, "web/mother_messages.html", _ctx(request, thread=thread, open_concern=open_concern))

@@ -1,0 +1,32 @@
+{% extends "web/workspace.html" %}
+{% block title %}Refer · Reach{% endblock %}
+{% block page %}
+<p class="small"><a href="{% url 'web:clinician_concern' c.pk %}">← Concern {{ c.short_code }}</a></p>
+<h1 class="app-h1">Refer {{ c.mother.full_name }}</h1>
+<p class="lede">Choose the service she needs first. Destinations are ranked by distance, but only the services Reach has verified count as available.</p>
+
+<form method="get" class="card stack"><div class="field"><label for="sv">Service she needs</label>
+  <select id="sv" name="service" required><option value="">Choose a service</option>{% for s in services %}<option value="{{ s.pk }}"{% if service and s.pk == service.pk %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+  <button class="btn btn-ghost btn-sm" type="submit">Show destinations</button></form>
+
+{% if service %}
+<form method="post" class="stack" style="margin-top:1rem">{% csrf_token %}<input type="hidden" name="service" value="{{ service.pk }}">
+  <fieldset class="dest-set"><legend>Destination for {{ service.name }}</legend>
+    {% if not has_location %}<p class="small">Your facility has no location recorded, so distances are not shown.</p>{% endif %}
+    {% for d in dests %}<label class="dest"><input type="radio" name="destination" value="{{ d.facility_id }}" required>
+      <span><strong>{{ d.facility.name }}</strong>
+        <small>{{ d.facility.get_facility_type_display }}{% if d.km is not None %} · about {{ d.km }} km, straight line (an estimate; the road is longer){% endif %}</small>
+        <small>{{ service.name }}: <strong>{{ d.get_status_display }}</strong> · {% if d.age_days is None %}never verified{% else %}verified {{ d.age_days }} day{{ d.age_days|pluralize }} ago{% endif %}</small>
+        {% if not d.verified_ok %}<span class="chip chip--alert">! Not verified available: a reason is required</span>{% endif %}</span></label>
+    {% empty %}<p class="card">No active facility that accepts referrals is recorded as offering this service. You can still not refer here: record a verified service first.</p>{% endfor %}
+  </fieldset>
+  {% if dests %}
+  <div class="field"><label for="pr">Priority (your clinical judgement)</label><select id="pr" name="priority">{% for v, l in priorities %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="cr">Clinical reason for the referral</label><textarea id="cr" name="clinical_reason" rows="3" required></textarea></div>
+  <div class="field"><label for="or">Override reason (only if the destination is not verified available)</label><textarea id="or" name="override_reason" rows="2"></textarea></div>
+  <p class="small">Non-emergency referrals need her agreement to share her information with the receiving facility. Issuing records your REFER decision on the concern and gives the receiving facility time-limited access to her record.</p>
+  <button class="btn btn-primary" type="submit">Issue referral</button>
+  {% endif %}
+</form>
+{% endif %}
+{% endblock %}

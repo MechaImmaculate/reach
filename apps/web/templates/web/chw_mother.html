@@ -1,0 +1,43 @@
+{% extends "web/workspace.html" %}
+{% block title %}{{ m.short_code }} · Reach{% endblock %}
+{% block page %}
+<p class="small"><a href="{% url 'web:chw_mothers' %}">← Assigned mothers</a></p>
+<h1 class="app-h1">{{ m.full_name }}</h1>
+<p class="lede">{{ m.short_code }}{% if asg.community %} · {{ asg.community.name }}{% endif %} · {{ m.get_preferred_language_display }}{% if m.is_synthetic %} · <strong>synthetic</strong>{% endif %}</p>
+<p class="small">This is a limited view. Opening it is recorded in the access log.</p>
+
+<div class="two">
+  <section class="card"><h2>Reaching her</h2>
+    {% if contact %}<p>Phone: <a href="tel:{{ contact.value }}">{{ contact.value }}</a></p>
+      {% if contact.is_shared_device %}<p class="form-error" role="note">Shared phone. Confirm who you are speaking to before discussing her care.</p>{% endif %}
+      {% if contact.discreet_mode %}<p class="small">She asked for discreet contact: no clinical detail by message or in front of others.</p>{% endif %}
+    {% else %}<p class="small">No active primary phone on file.</p>{% endif %}
+    <p>{% if next_clinic_visit %}Next clinic visit: <strong>{{ next_clinic_visit.scheduled_for|date:"D j M, H:i" }}</strong> at {{ next_clinic_visit.facility.name }}{% else %}No clinic visit booked.{% endif %}</p>
+  </section>
+  <section class="card"><h2>Recent visits</h2>
+    {% for v in visits %}<p>{{ v.occurred_at|date:"j M Y" }} · {{ v.get_outcome_display }}{% if v.notes %}<br><span class="small">{{ v.notes }}</span>{% endif %}</p>
+    {% empty %}<p>No visits logged yet.</p>{% endfor %}
+  </section>
+</div>
+
+<section class="card" style="margin-top:1rem" aria-labelledby="visit-h">
+  <h2 id="visit-h">Log a visit</h2>
+  <form method="post" class="stack">{% csrf_token %}<input type="hidden" name="action" value="visit"><input type="hidden" name="client_uuid" value="{{ visit_uuid }}">
+    <div class="field"><label for="o">What happened?</label><select id="o" name="outcome" required>{% for v, l in outcomes %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="n">Notes (optional)</label><textarea id="n" name="notes" rows="2"></textarea></div>
+    <button class="btn btn-primary" type="submit">Save visit</button>
+  </form>
+</section>
+
+<section class="card" style="margin-top:1rem" aria-labelledby="concern-h">
+  <h2 id="concern-h">Tell the clinic about a concern</h2>
+  <p class="small">This goes to the clinic's review queue. A clinician decides what happens next. If she needs urgent care, send her to the nearest health facility now. Do not wait for a reply.</p>
+  <form method="post" class="stack">{% csrf_token %}<input type="hidden" name="action" value="concern"><input type="hidden" name="client_uuid" value="{{ concern_uuid }}">
+    <fieldset class="choice"><legend>What does she need?</legend>
+      <label><input type="radio" name="kind" value="concern" checked> The clinic should review a concern</label>
+      <label><input type="radio" name="kind" value="callback"> She asks the clinic to call her back</label></fieldset>
+    <div class="field"><label for="t">What did she tell you, or what did you see?</label><textarea id="t" name="text" rows="4" maxlength="1000" required></textarea></div>
+    <button class="btn btn-primary" type="submit">Send to the clinic</button>
+  </form>
+</section>
+{% endblock %}

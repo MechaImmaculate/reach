@@ -1,0 +1,15 @@
+{% extends "web/workspace.html" %}
+{% block title %}Mothers · Reach{% endblock %}
+{% block page %}
+{% if active_facility.is_synthetic %}<p class="banner" role="note"><strong>Synthetic data.</strong> {{ active_facility.name }} is a test facility.</p>{% endif %}
+<h1 class="app-h1">Mothers</h1>
+<p class="lede">Mothers you currently have an access grant for. Opening a record is logged.</p>
+<form method="get" class="searchbar"><label for="q" class="vh">Search by short code</label><input id="q" name="q" value="{{ q }}" placeholder="Short code, e.g. M-4F7K2M"><button class="btn btn-ghost btn-sm" type="submit">Search</button></form>
+<p class="small">Names are stored encrypted, so search works on the short code only.</p>
+{% if page %}<ul class="rowcards">
+  {% for m in page %}<li class="rowcard"><div class="rc-main"><p class="rc-title"><a href="{% url 'web:clinician_mother' m.pk %}">{{ m.full_name }}</a> · {{ m.short_code }}</p>
+    <p class="small">Registered at {{ m.registered_facility.name }}{% if m.is_synthetic %} · synthetic{% endif %}</p></div>
+    <div class="rc-chips"><span class="chip">{{ m.get_status_display }}</span></div></li>{% endfor %}
+</ul>{% include "web/_pager.html" %}
+{% else %}<div class="card"><p><strong>No mothers found.</strong>{% if q %} Try a different code.{% else %} You have no access grants yet.{% endif %}</p></div>{% endif %}
+{% endblock %}

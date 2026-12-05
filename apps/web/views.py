@@ -61,11 +61,15 @@ def switch_facility(request):
     return redirect(nxt)
 
 
+PARENT_NAV = {"web:clinician_concern": "web:clinician_queue", "web:clinician_mother": "web:clinician_mothers",
+              "web:chw_mother": "web:chw_mothers", "web:clinician_refer": "web:clinician_queue"}
+
+
 def _ctx(request, **extra):
     key = request.workspace
     return {
         "workspace_key": key, "ws": WORKSPACES[key], "nav": NAV[key],
-        "current": request.resolver_match.view_name,
+        "current": PARENT_NAV.get(request.resolver_match.view_name, request.resolver_match.view_name),
         "my_workspaces": [(k, WORKSPACES[k]) for k in request.my_workspaces],
         "facilities": request.facilities, "active_facility": request.active_facility,
         "memberships": active_memberships(request.user).select_related("facility", "admin_area"),
@@ -81,25 +85,20 @@ def _render(request, template="web/workspace.html", **extra):
 def clinician(request):
     fac, now = request.active_facility, timezone.now()
     tiles = [
-        {"label": "Mothers registered here",
+        {"label": "Mothers registered here", "url": reverse("web:clinician_mothers"),
          "value": Mother.objects.visible_to(request.user).filter(registered_facility=fac).count()},
-        {"label": "Concerns awaiting review",
+        {"label": "Concerns awaiting review", "url": reverse("web:clinician_queue"),
          "value": Concern.objects.filter(assigned_facility=fac, status__in=["open", "in_review", "awaiting_info"]).count()},
-        {"label": "No provider response yet",
+        {"label": "No provider response yet", "url": reverse("web:clinician_queue"),
          "value": Concern.objects.filter(assigned_facility=fac, first_response_at__isnull=True).exclude(status="closed").count(),
          "note": "The first-response clock starts at submission."},
         {"label": "Referrals in progress",
          "value": Referral.objects.filter(from_facility=fac, status__in=["issued", "sent", "acknowledged", "unresolved"]).count()},
-        {"label": "Overdue follow-ups",
+        {"label": "Overdue follow-ups", "url": reverse("web:clinician_followups"),
          "value": FollowUpTask.objects.filter(facility=fac, status__in=FollowUpTask.OPEN_STATUSES, due_at__lt=now).count(),
          "note": "Operational flag, not clinical urgency."},
     ]
     return _render(request, tiles=tiles)
-
-
-@workspace_required("chw")
-def chw(request):
-    return _render(request)
 
 
 @workspace_required("facility")

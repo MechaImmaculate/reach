@@ -1,0 +1,70 @@
+{% extends "web/workspace.html" %}
+{% block title %}{{ c.short_code }} · Reach{% endblock %}
+{% block page %}
+<p class="small"><a href="{% url 'web:clinician_queue' %}">← Review queue</a></p>
+<h1 class="app-h1">{{ c.get_kind_display }} {{ c.short_code }}</h1>
+<p class="lede"><span class="chip">{{ c.get_status_display }}</span> Raised {{ c.submitted_at|date:"j M Y, H:i" }} via {{ c.channel }}{% if c.submitted_via == "chw" %} by a community health worker{% endif %} · waiting {{ c.submitted_at|timesince }}.
+  {% if not c.first_response_at %}<span class="chip chip--alert">! No provider response yet</span>{% endif %}</p>
+
+<div class="two">
+  <section class="card" aria-labelledby="mom-h">
+    <h2 id="mom-h">The mother</h2>
+    <p><strong>{{ c.mother.full_name }}</strong> · {{ c.mother.short_code }}</p>
+    {% if contact %}<p>Phone: <a href="tel:{{ contact.value }}">{{ contact.value }}</a></p>
+      {% if contact.is_shared_device %}<p class="form-error" role="note">Shared phone. Confirm who you are speaking to before discussing her care.</p>{% endif %}
+      {% if contact.discreet_mode %}<p class="small">She asked for discreet messages: no clinical detail in texts.</p>{% endif %}
+    {% else %}<p class="small">No active primary phone on file.</p>{% endif %}
+    {% if can_open_record %}<p><a href="{% url 'web:clinician_mother' c.mother_id %}">Open her record</a></p>
+    {% else %}<p class="small">You do not currently have an access grant to her full record.</p>{% endif %}
+    <p class="small">Opening this page is recorded in the access log.</p>
+  </section>
+
+  <section class="card" aria-labelledby="sug-h">
+    <h2 id="sug-h">Software suggestion</h2>
+    <p class="small">Suggestions are automated assistance, not clinical judgement. They never close or hide a concern.</p>
+    {% for s in suggestions %}<div class="appt"><p><span class="chip chip--planned">{{ s.get_source_display }}</span> Suggested: <strong>{{ s.get_suggested_priority_display|default:"no priority" }}</strong>{% if s.category %} · {{ s.category.label_en }}{% endif %}{% if s.uncertain %} <span class="chip">Uncertain</span>{% endif %}</p>
+      <p class="small">{{ s.occurred_at|date:"j M, H:i" }}</p></div>
+    {% empty %}<p>No suggestion was produced for this concern.</p>{% endfor %}
+  </section>
+</div>
+
+<section class="card" style="margin-top:1rem" aria-labelledby="thr-h">
+  <h2 id="thr-h">Conversation with the mother</h2>
+  {% if thread %}<ul class="thread">
+    {% for x in thread %}<li class="bubble{% if x.direction == "out" %} bubble--mine{% endif %}"><p class="bubble-who">{{ x.who }} · <span class="small">{{ x.occurred_at|date:"j M, H:i" }}</span></p><p>{{ x.body|linebreaksbr }}</p></li>{% endfor %}
+  </ul>{% else %}<p>No messages are attached to this concern.</p>{% endif %}
+  {% if not closed %}<form method="post" class="stack">{% csrf_token %}<input type="hidden" name="action" value="reply">
+    <div class="field"><label for="rb">Reply (shown in her dashboard)</label><textarea id="rb" name="body" rows="3" maxlength="1000" required></textarea></div>
+    <button class="btn btn-primary" type="submit">Send reply</button>
+    <p class="small">A reply from you counts as the first provider response. Replies are in-app only; Reach does not send text messages yet, so a mother without a dashboard needs a phone call.</p>
+  </form>{% endif %}
+</section>
+
+<section class="card" style="margin-top:1rem" aria-labelledby="hist-h">
+  <h2 id="hist-h">What has happened</h2>
+  {% if decisions or escalations %}<ul class="rows">
+    {% for d in decisions %}<li><span><strong>{{ d.get_action_display }}</strong> by {{ d.provider.full_name }}{% if d.final_category %} · {{ d.final_category.label_en }}{% endif %}{% if d.rationale %}<br><span class="small">“{{ d.rationale }}”</span>{% endif %}</span><span class="small">{{ d.occurred_at|date:"j M, H:i" }}</span></li>{% endfor %}
+    {% for e in escalations %}<li><span><strong>Escalated</strong> ({{ e.get_trigger_display }}, level {{ e.level }})</span><span class="small">{{ e.occurred_at|date:"j M, H:i" }}</span></li>{% endfor %}
+  </ul>{% else %}<p>No decisions yet.</p>{% endif %}
+</section>
+
+{% if not closed %}
+{% if referrals %}<section class="card" style="margin-top:1rem"><h2>Referrals from this concern</h2><ul class="rows">
+  {% for r in referrals %}<li><span>{{ r.short_code }} to {{ r.to_facility.name }} · {{ r.get_priority_display }}</span><span class="chip">{{ r.get_status_display }}</span></li>{% endfor %}
+</ul><p class="small"><a href="{% url 'web:clinician_referrals' %}">Open the referral board</a></p></section>{% endif %}
+
+<section class="card" style="margin-top:1rem" aria-labelledby="dec-h">
+  <h2 id="dec-h">Your decision</h2>
+  <p class="small">A decision cannot be edited afterwards. A correction is a new decision. Only verified clinicians can record one.</p>
+  <form method="post" class="stack">{% csrf_token %}
+    <div class="field"><label for="a">Action</label><select id="a" name="action" required>{% for v, l in actions %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    {% if suggestions %}<div class="field"><label for="sg">Which suggestion? (only for confirm or override)</label><select id="sg" name="suggestion"><option value="">None</option>{% for s in suggestions %}<option value="{{ s.pk }}">{{ s.get_source_display }}, {{ s.occurred_at|date:"j M H:i" }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="field"><label for="cat">Category (clinically approved only)</label><select id="cat" name="category"><option value="">No category</option>{% for k in categories %}<option value="{{ k.pk }}">{{ k.label_en }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="r">Reason (required to override)</label><textarea id="r" name="rationale" rows="3"></textarea></div>
+    <button class="btn btn-primary" type="submit">Record decision</button>
+  </form>
+  <p style="margin-top:1rem"><a class="btn btn-ghost" href="{% url 'web:clinician_refer' c.pk %}">Refer her to another facility</a></p>
+  <p class="small">Choosing a destination, and recording the referral as your decision, happen together on the next screen.</p>
+</section>
+{% else %}<p class="small" style="margin-top:1rem">This concern is closed.</p>{% endif %}
+{% endblock %}

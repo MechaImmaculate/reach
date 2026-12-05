@@ -1,0 +1,46 @@
+{% extends "web/workspace.html" %}
+{% block title %}{{ m.short_code }} · Reach{% endblock %}
+{% block page %}
+<p class="small"><a href="{% url 'web:clinician_mothers' %}">← Mothers</a></p>
+<h1 class="app-h1">{{ m.full_name }}</h1>
+<p class="lede">{{ m.short_code }} · <span class="chip">{{ m.get_status_display }}</span> · {{ m.get_preferred_language_display }} · prefers {{ m.get_preferred_channel_display }}{% if m.is_synthetic %} · <strong>synthetic</strong>{% endif %}</p>
+<p class="small">This view was recorded in the access log.</p>
+
+<div class="two">
+  <section class="card"><h2>{% if episode.status == "active" %}Pregnancy{% else %}Episode{% endif %}</h2>
+    {% if episode %}<dl class="kv"><dt>Status</dt><dd>{{ episode.get_status_display }}</dd>
+      {% if episode.lmp_date %}<dt>LMP</dt><dd>{{ episode.lmp_date|date:"j M Y" }}</dd>{% endif %}
+      {% if episode.edd_date %}<dt>Expected delivery</dt><dd>{{ episode.edd_date|date:"j M Y" }}</dd>{% endif %}
+      <dt>Facility</dt><dd>{{ episode.facility.name }}</dd></dl>
+      {% for b in newborns %}<p>Baby born {{ b.birth_date|date:"j M Y" }}{% if b.sex %} · {{ b.sex|capfirst }}{% endif %}</p>{% endfor %}
+    {% else %}<p>No open episode.</p>{% endif %}
+  </section>
+  <section class="card"><h2>Contacts</h2>
+    {% for item in contacts %}<p>{{ item.c.get_kind_display }}: {{ item.masked }}{% if item.c.is_shared_device %} <span class="chip">Shared phone</span>{% endif %}{% if item.c.discreet_mode %} <span class="chip">Discreet</span>{% endif %}</p>
+    {% empty %}<p>No contacts on file.</p>{% endfor %}
+    <p class="small">Full numbers are shown only on a concern you are acting on.</p>
+  </section>
+</div>
+
+<section class="card" style="margin-top:1rem"><h2>Latest observations</h2>
+  {% if observations %}<ul class="rows">{% for o in observations %}<li><span><strong>{{ o.code }}</strong>: {{ o.value }} {{ o.unit }}
+    {% if o.source != "provider" and not o.verified_by_id %}<span class="chip chip--planned">Reported by {{ o.get_source_display|lower }}, not verified</span>{% endif %}</span><span class="small">{{ o.occurred_at|date:"j M Y" }}</span></li>{% endfor %}</ul>
+  {% else %}<p>No observations recorded.</p>{% endif %}
+  {% if plan and plan.summary %}<h3>Care plan (v{{ plan.version }})</h3><p>{{ plan.summary|linebreaksbr }}</p>{% endif %}
+</section>
+
+<div class="two" style="margin-top:1rem">
+  <section class="card"><h2>Visits</h2>
+    {% for a in appointments %}<p>{{ a.scheduled_for|date:"j M Y H:i" }} · {{ a.get_type_display }} · {{ a.facility.name }} · <span class="small">{{ a.get_status_display }}</span></p>{% empty %}<p>None.</p>{% endfor %}</section>
+  <section class="card"><h2>Concerns here</h2>
+    {% for c in concerns %}<p><a href="{% url 'web:clinician_concern' c.pk %}">{{ c.short_code }}</a> · {{ c.submitted_at|date:"j M Y" }} · <span class="small">{{ c.get_status_display }}</span></p>{% empty %}<p>None.</p>{% endfor %}</section>
+  <section class="card"><h2>Follow-up tasks</h2>
+    {% for t in tasks %}<p>{{ t.get_task_type_display }} · due {{ t.due_at|date:"j M" }} · <span class="small">{{ t.get_status_display }}</span></p>{% empty %}<p>None.</p>{% endfor %}</section>
+  <section class="card"><h2>Consent</h2>
+    <ul class="plain">{% for label, status in consents %}<li>{{ label }}: <strong>{{ status }}</strong></li>{% endfor %}</ul></section>
+</div>
+
+<section class="card" style="margin-top:1rem"><h2>Who can see this record</h2>
+  <ul class="plain">{% for g in grants %}<li>{{ g.facility.name }} · {{ g.get_kind_display }}{% if g.valid_to %} · until {{ g.valid_to|date:"j M Y" }}{% endif %}</li>{% empty %}<li>No active grants.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

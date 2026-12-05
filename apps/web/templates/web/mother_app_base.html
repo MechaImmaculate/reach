@@ -7,6 +7,7 @@
     Reach</a>
   <nav class="app-top-right" aria-label="Your account">
     <a class="top-link" href="{% url 'web:mother_home' %}">My dashboard</a>
+    <a class="top-link" href="{% url 'web:mother_messages' %}">Messages</a>
     <a class="top-link" href="{% url 'web:mother_book' %}">Book a visit</a>
     <form method="post" action="{% url 'web:mother_signout' %}">{% csrf_token %}<button class="linklike" type="submit">Sign out</button></form>
   </nav>

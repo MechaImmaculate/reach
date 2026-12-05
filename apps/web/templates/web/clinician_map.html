@@ -1,0 +1,27 @@
+{% extends "web/workspace.html" %}
+{% load static %}
+{% block title %}Facility map · Reach{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'web/vendor/leaflet/leaflet.css' %}">{% endblock %}
+{% block page %}
+{% if active_facility.is_synthetic %}<p class="banner" role="note"><strong>Synthetic data.</strong> These facilities and services are test data.</p>{% endif %}
+<h1 class="app-h1">Facility map</h1>
+<p class="lede">Facilities and the services each one has been verified to offer. Distances are straight-line estimates from {{ active_facility.name }}, not journey times.</p>
+<div class="field maptool"><label for="svc">Show facilities offering</label>
+  <select id="svc"><option value="">All services</option>{% for s in services %}<option value="{{ s.code }}">{{ s.name }}</option>{% endfor %}</select></div>
+<div id="map" class="map" role="region" aria-label="Map of facilities. The list below has the same information."></div>
+<p class="small">Dark dots are facilities, the coral dot is yours, green dots offer the chosen service. The list below has the same information as the map.</p>
+
+<h2 style="margin-top:1.5rem">Facilities</h2>
+<ul class="rowcards">
+  {% for f in rows %}<li class="rowcard rowcard--col" data-facility="{{ f.id }}" data-origin="{% if f.origin %}1{% else %}0{% endif %}" data-services="{% for s in f.services %}{% if s.status == 'available' or s.status == 'limited' %}{{ s.code }} {% endif %}{% endfor %}">
+    <div class="rowcard-top"><div class="rc-main"><p class="rc-title">{{ f.name }}{% if f.origin %} (your facility){% endif %}</p>
+      <p class="small">{{ f.type }}{% if f.level %} · level {{ f.level }}{% endif %}{% if f.km is not None and not f.origin %} · about {{ f.km }} km, straight line{% endif %}{% if f.synthetic %} · synthetic{% endif %}</p></div>
+      <div class="rc-chips">{% if f.accepts %}<span class="chip chip--built">✓ Accepts referrals</span>{% else %}<span class="chip">Does not take referrals</span>{% endif %}</div></div>
+    {% if f.services %}<ul class="svc-list">{% for s in f.services %}<li>{{ s.name }}: <strong>{{ s.status }}</strong>{% if s.days is None %} <span class="chip chip--planned">Never verified</span>{% else %} <span class="small">(verified {{ s.days }} day{{ s.days|pluralize }} ago)</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="small">No services recorded. Reach never assumes a service from the facility type.</p>{% endif %}
+  </li>{% empty %}<li class="card"><p><strong>No facilities with a location yet.</strong></p></li>{% endfor %}
+</ul>
+{{ rows|json_script:"facility-data" }}
+<script src="{% static 'web/vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'web/facility_map.js' %}"></script>
+{% endblock %}

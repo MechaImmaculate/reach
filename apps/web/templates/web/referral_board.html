@@ -1,0 +1,36 @@
+{% extends "web/workspace.html" %}
+{% block title %}Referrals · Reach{% endblock %}
+{% block page %}
+{% if active_facility.is_synthetic %}<p class="banner" role="note"><strong>Synthetic data.</strong> {{ active_facility.name }} is a test facility.</p>{% endif %}
+<h1 class="app-h1">{% if workspace_key == "facility" %}Referral board{% else %}Referrals{% endif %}</h1>
+<p class="lede">Every referral has a lifecycle: issued, sent, acknowledged, arrived, assessed, completed. Nothing is assumed: each step is recorded by a person.</p>
+<nav class="tabs" aria-label="Direction">
+  <a href="?dir=out&show={{ show }}"{% if direction == "out" %} aria-current="page"{% endif %}>Outgoing <span class="count">{{ counts.out }}</span></a>
+  <a href="?dir=in&show={{ show }}"{% if direction == "in" %} aria-current="page"{% endif %}>Incoming <span class="count">{{ counts.in }}</span></a>
+</nav>
+<nav class="tabs tabs--sub" aria-label="Status">
+  <a href="?dir={{ direction }}&show=open"{% if show == "open" %} aria-current="page"{% endif %}>In progress</a>
+  <a href="?dir={{ direction }}&show=done"{% if show == "done" %} aria-current="page"{% endif %}>Finished</a>
+</nav>
+{% if page %}<ul class="rowcards">
+  {% for r in page %}<li class="rowcard rowcard--col">
+    <div class="rowcard-top"><div class="rc-main">
+      <p class="rc-title">{{ r.short_code }} · {{ r.mother.full_name }}</p>
+      <p class="small">{{ r.from_facility.name }} → {{ r.to_facility.name }} · needs {{ r.required_service.name }}{% if r.issued_at %} · issued {{ r.issued_at|timesince }} ago{% endif %}</p></div>
+      <div class="rc-chips">{% if r.priority != "routine" %}<span class="chip chip--alert">! {{ r.get_priority_display }}</span>{% else %}<span class="chip">Routine</span>{% endif %}<span class="chip">{{ r.get_status_display }}</span></div></div>
+    <details class="upd"><summary>Details{% if r.actions %} and update{% endif %}</summary>
+      <p><strong>Clinical reason:</strong> {{ r.clinical_reason }}</p>
+      {% if r.override_reason %}<p><strong>Override reason (destination not verified available):</strong> {{ r.override_reason }}</p>{% endif %}
+      {% if r.outcome %}<p><strong>Outcome:</strong> {{ r.outcome }}</p>{% endif %}
+      <ul class="rows">{% for e in r.timeline %}<li><span>{{ e.get_to_status_display }}{% if e.actor %} · {{ e.actor.full_name }}{% endif %}{% if e.note %}<br><span class="small">{{ e.note }}</span>{% endif %}</span><span class="small">{{ e.occurred_at|date:"j M, H:i" }}</span></li>{% endfor %}</ul>
+      {% if r.actions %}<form method="post" class="stack">{% csrf_token %}<input type="hidden" name="referral" value="{{ r.pk }}"><input type="hidden" name="back" value="{{ request.get_full_path }}">
+        <div class="field"><label for="to{{ r.pk }}">Change to</label><select id="to{{ r.pk }}" name="to">{% for v, l in r.actions %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="n{{ r.pk }}">Note (required to cancel, decline or mark unresolved)</label><textarea id="n{{ r.pk }}" name="note" rows="2"></textarea></div>
+        <div class="field"><label for="o{{ r.pk }}">Outcome (required to complete)</label><textarea id="o{{ r.pk }}" name="outcome" rows="2"></textarea></div>
+        <button class="btn btn-primary btn-sm" type="submit">Save</button></form>
+      {% else %}<p class="small">You have no changes available on this referral.</p>{% endif %}
+    </details>
+  </li>{% endfor %}
+</ul>{% include "web/_pager.html" %}
+{% else %}<div class="card"><p><strong>Nothing here.</strong> No referrals in this list.</p></div>{% endif %}
+{% endblock %}

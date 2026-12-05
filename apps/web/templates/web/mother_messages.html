@@ -1,0 +1,30 @@
+{% extends "web/mother_app_base.html" %}
+{% block title %}Messages · Reach{% endblock %}
+{% block m %}
+<h1 class="app-h1">Messages with your clinic</h1>
+<p class="lede">Ask a question or ask for a call back. A person at your clinic reads these, but not instantly.</p>
+<p class="notice-strong" role="note"><strong>If you feel very unwell or are worried about you or your baby, do not wait for a reply here.</strong> Go to the nearest health facility now.</p>
+
+<section class="card" aria-labelledby="thread-h">
+  <h2 id="thread-h">Conversation</h2>
+  {% if thread %}<ul class="thread">
+    {% for x in thread %}<li class="bubble{% if x.mine %} bubble--mine{% endif %}">
+      <p class="bubble-who">{{ x.who }} · <span class="small">{{ x.occurred_at|date:"j M, H:i" }}</span></p>
+      <p>{{ x.body|linebreaksbr }}</p></li>{% endfor %}
+  </ul>
+  {% else %}<p>No messages yet.</p>{% endif %}
+  {% if open_concern %}<p class="small">Your clinic has your message and is looking at it. You can add more below.</p>{% endif %}
+</section>
+
+<section class="card" style="margin-top:1rem" aria-labelledby="send-h">
+  <h2 id="send-h">Send a message</h2>
+  <form method="post" class="stack">{% csrf_token %}
+    {% if not open_concern %}<fieldset class="choice"><legend>What would you like?</legend>
+      <label><input type="radio" name="kind" value="concern" checked> Ask a question or tell the clinic something</label>
+      <label><input type="radio" name="kind" value="callback"> Ask the clinic to call me back</label></fieldset>{% endif %}
+    <div class="field"><label for="text">Your message</label><textarea id="text" name="text" rows="4" maxlength="1000" required></textarea></div>
+    <button class="btn btn-primary" type="submit">Send to my clinic</button>
+  </form>
+  <p class="small">Replies appear in this conversation. Reach does not send text messages yet.</p>
+</section>
+{% endblock %}

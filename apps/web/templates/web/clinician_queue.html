@@ -1,0 +1,26 @@
+{% extends "web/workspace.html" %}
+{% block title %}Review queue · Reach{% endblock %}
+{% block page %}
+{% if active_facility.is_synthetic %}<p class="banner" role="note"><strong>Synthetic data.</strong> {{ active_facility.name }} is a test facility.</p>{% endif %}
+<h1 class="app-h1">Review queue</h1>
+<p class="lede">Concerns and callback requests for {{ active_facility.name }}, oldest first. Software suggestions are shown for your information. You decide.</p>
+<nav class="tabs" aria-label="Queue filter">
+  <a href="?show=open"{% if show == "open" %} aria-current="page"{% endif %}>Needs review <span class="count">{{ counts.open }}</span></a>
+  <a href="?show=actioned"{% if show == "actioned" %} aria-current="page"{% endif %}>Actioned <span class="count">{{ counts.actioned }}</span></a>
+  <a href="?show=closed"{% if show == "closed" %} aria-current="page"{% endif %}>Closed <span class="count">{{ counts.closed }}</span></a>
+</nav>
+{% if page %}<ul class="rowcards">
+  {% for c in page %}<li class="rowcard">
+    <div class="rc-main">
+      <p class="rc-title"><a href="{% url 'web:clinician_concern' c.pk %}">{{ c.short_code }}</a> · {{ c.mother.full_name }}</p>
+      <p class="small">{{ c.get_kind_display }} via {{ c.channel }} · waiting {{ c.submitted_at|timesince }}</p>
+    </div>
+    <div class="rc-chips">
+      {% if not c.first_response_at %}<span class="chip chip--alert">! No provider response yet</span>{% endif %}
+      {% if c.visible_suggestions %}{% with s=c.visible_suggestions.0 %}<span class="chip chip--planned">Software suggests: {{ s.get_suggested_priority_display|default:"no priority" }}{% if s.uncertain %} (uncertain){% endif %}</span>{% endwith %}{% endif %}
+      <span class="chip">{{ c.get_status_display }}</span>
+    </div>
+  </li>{% endfor %}
+</ul>{% include "web/_pager.html" %}
+{% else %}<div class="card"><p><strong>Nothing here.</strong> {% if show == "open" %}No concerns are waiting for review at this facility.{% else %}No concerns in this list.{% endif %}</p></div>{% endif %}
+{% endblock %}
